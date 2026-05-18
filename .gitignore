@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment variables
+.env
+
+# Data directories (local processing output)
+data/batches/
+data/graphs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Node
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Logs
+*.log
+
+# Reference/vendor projects (not part of this repo)
+project/
+
+# Test environment files with secrets
+test/model_test/.env

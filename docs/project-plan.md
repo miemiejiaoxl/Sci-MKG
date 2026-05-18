@@ -1835,7 +1835,7 @@ async def process_batch(batch_id: int, resume: bool = False):
 # ===== 基础设施 =====
 
 postgresql:
-  url: "postgresql+asyncpg://postgres:root@192.168.199.200:5433/sci_mkg"
+  url: "postgresql+asyncpg://postgres:root@localhost:5433/sci_mkg"
   pool_size: 10
   max_overflow: 20
   pool_recycle: 300
@@ -1850,7 +1850,7 @@ minio:
   sign_expiry_days: 7
 
 rabbitmq:
-  url: "amqp://user:pw123!@#@192.168.199.200:5672/"
+  url: "amqp://user:root@localhost:5672/"
   queue_name: "sci_mkg_tasks"
   max_priority: 3
 

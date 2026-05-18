@@ -1,0 +1,82 @@
+# ===== 基础设施 =====
+
+postgresql:
+  url: "postgresql+asyncpg://postgres:root@localhost:5433/sci_mkg"
+  pool_size: 10
+  max_overflow: 20
+  pool_recycle: 300
+
+minio:
+  endpoint: "hydroenvmech.cn:5122"
+  access_key: "admin"
+  secret_key: "adminpw123"
+  secure: false
+  default_bucket: "sci-mkg"
+  images_bucket: "sci-mkg-images"
+  sign_expiry_days: 7
+
+rabbitmq:
+  url: "amqp://user:root@localhost:5672/"
+  queue_name: "sci_mkg_tasks"
+  max_priority: 3
+
+# ===== MinerU Router v3.1 =====
+
+mineru:
+  router_url: "http://192.168.199.73:9501"
+  timeout: 600
+  poll_interval: 3
+
+# ===== AI 模型（三模型独立配置）=====
+
+llm:
+  provider: "openai"
+  model: "qwen3.6-plus"
+  base_url: "${LLM_BASE_URL}"
+  api_key: "${LLM_API_KEY}"
+  temperature: 0
+  max_tokens: 32768
+
+embedding:
+  provider: "openai"
+  model: "text-embedding-v3"
+  base_url: "${EMBEDDING_BASE_URL}"
+  api_key: "${EMBEDDING_API_KEY}"
+  dimensions: 1024
+
+vision:
+  provider: "openai"
+  model: "qwen3.6-plus"
+  base_url: "${VISION_BASE_URL}"
+  api_key: "${VISION_API_KEY}"
+
+# ===== LightRAG 默认参数 =====
+
+lightrag:
+  entity_types:
+    - person
+    - organization
+    - location
+    - event
+    - concept
+    - method
+    - material
+    - equation
+    - dataset
+  language: "Chinese"
+  max_graph_nodes: 1000
+  chunk_token_size: 1200
+  chunk_overlap_token_size: 100
+
+# ===== 存储路径 =====
+
+storage:
+  data_dir: "data"
+  batches_dir: "data/batches"
+  graphs_dir: "data/graphs"
+
+# ===== 应用 =====
+
+app:
+  default_user: "lfl"
+  cors_origins: ["http://localhost:5173", "http://localhost:3000"]

@@ -1,0 +1,50 @@
+[
+  {
+    "test": "LLM基础文本生成",
+    "status": "PASS",
+    "detail": "知识图谱是以图结构将现实世界中的实体及其相互关系进行结构化表示，使机器能够理解、关联和推理知识的语义网络。",
+    "latency_ms": 23135
+  },
+  {
+    "test": "LLM实体关系抽取",
+    "status": "PASS",
+    "detail": "JSON结构正确",
+    "latency_ms": 41151
+  },
+  {
+    "test": "VLM图片理解",
+    "status": "PASS",
+    "detail": "在夕阳下的海滩上，一位年轻女子坐在沙滩上微笑着与一只拉布拉多犬握手互动。",
+    "latency_ms": 8083
+  },
+  {
+    "test": "Embedding向量化",
+    "status": "PASS",
+    "detail": "返回3个向量, 维度=1024",
+    "latency_ms": 349
+  },
+  {
+    "test": "Embedding语义相似度",
+    "status": "PASS",
+    "detail": "相关对相似度=0.8687 > 无关对=0.4225",
+    "latency_ms": 340
+  },
+  {
+    "test": "Reranker文档重排序",
+    "status": "PASS",
+    "detail": "Top1: doc[0] score=0.6776, 共返回3条",
+    "latency_ms": 172
+  },
+  {
+    "test": "LightRAG ali_rerank兼容",
+    "status": "FAIL",
+    "detail": "No module named 'lightrag'",
+    "latency_ms": 0
+  },
+  {
+    "test": "RAGAnything初始化",
+    "status": "FAIL",
+    "detail": "No module named 'lightrag'",
+    "latency_ms": 0
+  }
+]
