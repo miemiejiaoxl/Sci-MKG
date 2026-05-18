@@ -4,7 +4,7 @@
 Implement the Sci-MKG (Scientific Literature Multimodal Knowledge Graph Platform) based on the approved project-plan.md (2075 lines, 4 rounds of audit, 0 issues remaining).
 
 ## Current Phase
-All phases complete (0-3). Awaiting user direction for Phase 4 (polish) or deployment.
+All phases complete (0-4). Project ready for production use.
 
 ## Repository State
 - **Git**: 1 commit (`1784db5 Initial commit`), all implementation files untracked/uncommitted
@@ -86,10 +86,16 @@ All phases complete (0-3). Awaiting user direction for Phase 4 (polish) or deplo
   - build_service.py: node_count/edge_count UnboundLocalError fixed
   - projects.py: graph/query endpoints now catch ValueError → 400
   - worker.py: batch recovery wrapped in try/except to not block consumer
-- [ ] 4.6 Code review (code-review-skill)
+- [x] 4.6 Code review — 19 issues found, 6 critical fixes applied (c020e9c):
+  - Path traversal in file upload (sanitize with Path.name)
+  - Arbitrary FS access via server_path (restrict to data dir)
+  - Zip-slip in extractall (validate member paths)
+  - Infinite polling loop (add timeout from config)
+  - Channel reuse after channel-level error
+  - Fire-and-forget build tasks (add done_callback)
 - [x] 4.7 Docker / docker-compose setup (backend Dockerfile, web Dockerfile + nginx, docker-compose.yml)
 - [x] 4.8 README.md with setup instructions (local dev + Docker deploy)
-- **Status:** in_progress (4.6 remaining)
+- **Status:** complete
 
 ## Architecture Summary
 

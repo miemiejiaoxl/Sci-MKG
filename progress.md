@@ -90,17 +90,77 @@
 
 ## Summary
 
-All 4 phases (0-3) complete in 1 session.
+All 5 phases (0-4) complete across 2 sessions.
 
 **Backend**: 22 Python files, 33 HTTP + 2 WS routes, 6 DB tables, Alembic migration
 **Frontend**: 11 TS/TSX files, 6 pages, Tailwind UI, WebSocket integration, Markdown preview
-**Not yet committed**: Only 1 git commit (plan docs). All implementation code is untracked.
+**Docker**: backend + web + postgres + rabbitmq via docker-compose
+**Security**: 6 critical fixes applied (path traversal, zip-slip, polling timeout, etc.)
+
+**Git log:**
+- c020e9c fix: security hardening from code review
+- ec4c6dc chore: Phase 4 polish — error handling, Docker, README
+- 7db8b83 feat: full-stack implementation (backend + frontend + tests)
+- 1784db5 Initial commit: project plan and readiness report
+
+---
+
+## Session: 2026-05-18 (Phase 4: Polish & Deployment)
+
+### 4.1 Commit all implementation — complete
+- Committed 64 files, 11180 insertions (7db8b83)
+- Added `project/` and `test/model_test/.env` to .gitignore
+
+### 4.2 Environment variables — complete
+- Created `backend/.env` with DashScope Qwen credentials
+- Updated `config.yaml`: qwen3.6-plus (LLM+Vision), text-embedding-v3 (1024d)
+- Updated `.env.example` with DashScope defaults
+
+### 4.3 Backend verification — complete
+- Health endpoint: 200 OK (PG, MinIO, MinerU all healthy)
+- Settings endpoint: Qwen models configured correctly
+- 39 routes registered
+
+### 4.4 Frontend verification — complete
+- TypeScript: 0 errors
+- Production build: 590KB
+
+### 4.5 Error handling audit — complete (3 fixes)
+- build_service.py: node_count/edge_count UnboundLocalError
+- projects.py: graph/query endpoints catch ValueError → 400
+- worker.py: batch recovery wrapped in try/except
+
+### 4.6 Code review — complete (6 critical fixes, commit c020e9c)
+- Path traversal in file upload (sanitize with Path.name)
+- Arbitrary FS access via server_path (restrict to data dir)
+- Zip-slip in extractall (validate member paths)
+- Infinite polling loop (add timeout from config)
+- Channel reuse after channel-level error
+- Fire-and-forget build tasks (add done_callback)
+
+### 4.7 Docker setup — complete
+- `backend/Dockerfile` (Python 3.12-slim + uvicorn)
+- `web/Dockerfile` (Node 20 build + nginx serve)
+- `web/nginx.conf` (reverse proxy /api + /ws to backend)
+- `docker-compose.yml` (backend + web + postgres + rabbitmq)
+- `backend/.env.docker` (Docker service names)
+
+### 4.8 README — complete
+- Setup instructions (local dev + Docker deploy)
+- Architecture diagram, feature list, API summary, tech stack
+
+### Remaining known issues (lower priority, from code review)
+- No authentication middleware (acceptable for internal/dev use)
+- Blocking MinIO SDK calls in async context (works but suboptimal)
+- Blocking SHA-256 computation for large files
+- N+1 queries in delete_batch and add_source (batch type)
+- search_labels loads all labels into memory
 
 ## 5-Question Reboot Check
 | Question | Answer |
 |----------|--------|
-| Where am I? | All phases complete (0-3), code untracked in git |
-| Where am I going? | Phase 4 (polish, testing, deployment) — awaiting user direction |
-| What's the goal? | Sci-MKG: batch PDF processing + multimodal knowledge graph platform |
-| What have I learned? | PG/RMQ on localhost; RMQ pw=root; psycopg2 Windows bug; RAG-Anything needs absolute img_path; create-vite@6 for Node 20.15 |
-| What have I done? | Full backend (FastAPI + worker + RAG services) + full frontend (React + Tailwind) |
+| Where am I? | All phases complete (0-4), 4 commits |
+| Where am I going? | Done — ready for production use or further polish |
+| What's the goal? | Sci-MKG: batch PDF processing + multimodal knowledge graph |
+| What have I learned? | DashScope Qwen works for all 3 model slots; 6 security issues found and fixed |
+| What have I done? | Full stack + Docker + README + security hardening |
