@@ -26,14 +26,17 @@ async def start_consumer():
     factory = get_session_factory()
 
     # Recover interrupted batches on startup
-    async with factory() as db:
-        result = await db.execute(
-            select(Batch).where(Batch.status == "processing")
-        )
-        interrupted = result.scalars().all()
-        for batch in interrupted:
-            logger.info("Recovering interrupted batch %d (from chunk %d)", batch.id, batch.last_processed_chunk or 0)
-            await process_batch(batch.id, resume=True)
+    try:
+        async with factory() as db:
+            result = await db.execute(
+                select(Batch).where(Batch.status == "processing")
+            )
+            interrupted = result.scalars().all()
+            for batch in interrupted:
+                logger.info("Recovering interrupted batch %d (from chunk %d)", batch.id, batch.last_processed_chunk or 0)
+                await process_batch(batch.id, resume=True)
+    except Exception as e:
+        logger.error("Batch recovery failed: %s — continuing to consumer", e)
 
     # Main consumer loop with reconnect
     while True:

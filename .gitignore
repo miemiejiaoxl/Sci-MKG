@@ -43,3 +43,4 @@ project/
 
 # Test environment files with secrets
 test/model_test/.env
+backend/.env.docker

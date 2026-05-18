@@ -317,17 +317,26 @@ async def build_status(project_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.get("/{project_id}/graph/labels")
 async def labels(project_id: int):
-    return await graph_service.get_labels(project_id)
+    try:
+        return await graph_service.get_labels(project_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.get("/{project_id}/graph/labels/popular")
 async def popular_labels(project_id: int, limit: int = Query(300)):
-    return await graph_service.get_popular_labels(project_id, limit)
+    try:
+        return await graph_service.get_popular_labels(project_id, limit)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.get("/{project_id}/graph/labels/search")
 async def search_labels(project_id: int, q: str = Query(...), limit: int = Query(50)):
-    return await graph_service.search_labels(project_id, q, limit)
+    try:
+        return await graph_service.search_labels(project_id, q, limit)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.get("/{project_id}/graph")
@@ -337,69 +346,98 @@ async def graph_data(
     max_depth: int = Query(3),
     max_nodes: int = Query(1000),
 ):
-    kg = await graph_service.get_graph_data(project_id, label, max_depth, max_nodes)
-    return kg
+    try:
+        kg = await graph_service.get_graph_data(project_id, label, max_depth, max_nodes)
+        return kg
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.get("/{project_id}/graph/entity/exists")
 async def entity_exists(project_id: int, name: str = Query(...)):
-    return {"exists": await graph_service.entity_exists(project_id, name)}
+    try:
+        return {"exists": await graph_service.entity_exists(project_id, name)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.post("/{project_id}/graph/entity/create")
 async def create_entity(project_id: int, body: EntityCreateRequest):
-    return await graph_service.create_entity(project_id, body.entity_name, body.entity_data)
+    try:
+        return await graph_service.create_entity(project_id, body.entity_name, body.entity_data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.post("/{project_id}/graph/entity/edit")
 async def edit_entity(project_id: int, body: EntityEditRequest):
-    return await graph_service.edit_entity(
-        project_id, body.entity_name, body.updated_data,
-        body.allow_rename, body.allow_merge,
-    )
+    try:
+        return await graph_service.edit_entity(
+            project_id, body.entity_name, body.updated_data,
+            body.allow_rename, body.allow_merge,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.post("/{project_id}/graph/entities/merge")
 async def merge_entities(project_id: int, body: MergeEntitiesRequest):
-    return await graph_service.merge_entities(
-        project_id, body.entities_to_change, body.entity_to_change_into,
-    )
+    try:
+        return await graph_service.merge_entities(
+            project_id, body.entities_to_change, body.entity_to_change_into,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.post("/{project_id}/graph/relation/create")
 async def create_relation(project_id: int, body: RelationCreateRequest):
-    return await graph_service.create_relation(
-        project_id, body.source_entity, body.target_entity, body.relation_data,
-    )
+    try:
+        return await graph_service.create_relation(
+            project_id, body.source_entity, body.target_entity, body.relation_data,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.post("/{project_id}/graph/relation/edit")
 async def edit_relation(project_id: int, body: RelationEditRequest):
-    return await graph_service.edit_relation(
-        project_id, body.source_id, body.target_id, body.updated_data,
-    )
+    try:
+        return await graph_service.edit_relation(
+            project_id, body.source_id, body.target_id, body.updated_data,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 # --- Query ---
 
 @router.post("/{project_id}/query")
 async def query_endpoint(project_id: int, body: QueryRequest):
-    result = await query_service.query(
-        project_id, body.query, body.mode, body.multimodal_content,
-        body.top_k, body.chunk_top_k, body.conversation_history,
-        body.include_references, body.user_prompt,
-    )
-    return {"answer": result}
+    try:
+        result = await query_service.query(
+            project_id, body.query, body.mode, body.multimodal_content,
+            body.top_k, body.chunk_top_k, body.conversation_history,
+            body.include_references, body.user_prompt,
+        )
+        return {"answer": result}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.post("/{project_id}/query/stream")
 async def query_stream_endpoint(project_id: int, body: QueryRequest):
-    async def event_generator():
-        async for chunk in await query_service.query_stream(
+    try:
+        stream = await query_service.query_stream(
             project_id, body.query, body.mode,
             body.top_k, body.chunk_top_k,
             body.conversation_history, body.user_prompt,
-        ):
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+    async def event_generator():
+        async for chunk in stream:
             yield f"data: {json.dumps({'content': chunk})}\n\n"
         yield "data: [DONE]\n\n"
 
@@ -408,10 +446,13 @@ async def query_stream_endpoint(project_id: int, body: QueryRequest):
 
 @router.post("/{project_id}/query/data")
 async def query_data_endpoint(project_id: int, body: QueryRequest):
-    result = await query_service.query_data(
-        project_id, body.query, body.mode, body.top_k, body.chunk_top_k,
-    )
-    return {"data": result}
+    try:
+        result = await query_service.query_data(
+            project_id, body.query, body.mode, body.top_k, body.chunk_top_k,
+        )
+        return {"data": result}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 # --- Helpers ---

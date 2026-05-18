@@ -71,6 +71,8 @@ async def build_graph(project_id: int):
 
     completed = 0
     total = len(pending)
+    node_count = 0
+    edge_count = 0
 
     try:
         for ps, lit in pending:
