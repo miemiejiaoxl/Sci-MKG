@@ -38,7 +38,10 @@ async def create_batch(
     if source_type == "server_path":
         if not source_path:
             raise HTTPException(400, "source_path is required for server_path type")
-        server_dir = Path(source_path)
+        server_dir = Path(source_path).resolve()
+        allowed_roots = [Path(cfg["storage"]["batches_dir"]).resolve().parent]
+        if not any(server_dir.is_relative_to(root) for root in allowed_roots):
+            raise HTTPException(403, "server_path must be within the configured data directory")
         if not server_dir.is_dir():
             raise HTTPException(400, f"Server path not found: {source_path}")
         file_count = sum(1 for f in server_dir.iterdir()
@@ -71,7 +74,8 @@ async def create_batch(
         original_dir = base_dir / "original"
         original_dir.mkdir(parents=True, exist_ok=True)
         for uf in valid_files:
-            local_path = original_dir / uf.filename
+            safe_name = Path(uf.filename).name
+            local_path = original_dir / safe_name
             with open(local_path, "wb") as fp:
                 content = await uf.read()
                 fp.write(content)

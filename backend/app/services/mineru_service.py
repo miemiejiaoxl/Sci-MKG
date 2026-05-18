@@ -54,14 +54,19 @@ class MineruService:
                 fh.close()
 
     async def poll_until_done(self, task_id: str, interval: float = 3.0) -> dict:
+        cfg = get_config().get("mineru", {})
+        max_wait = cfg.get("timeout", 600)
+        elapsed = 0.0
         async with httpx.AsyncClient() as client:
-            while True:
+            while elapsed < max_wait:
                 resp = await client.get(f"{self.router_url}/tasks/{task_id}")
                 resp.raise_for_status()
                 status = resp.json()
                 if status["status"] in ("completed", "failed"):
                     return status
                 await asyncio.sleep(interval)
+                elapsed += interval
+        return {"status": "failed", "error": f"Polling timeout after {max_wait}s"}
 
     async def download_result_zip(self, task_id: str) -> bytes:
         async with httpx.AsyncClient(timeout=self.timeout) as client:
@@ -73,6 +78,10 @@ class MineruService:
     def extract_zip(zip_bytes: bytes, raw_dir: Path):
         raw_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+            for member in zf.namelist():
+                target = (raw_dir / member).resolve()
+                if not target.is_relative_to(raw_dir.resolve()):
+                    raise ValueError(f"Zip entry escapes target dir: {member}")
             zf.extractall(raw_dir)
 
         # Flatten hybrid_auto subdirectories:

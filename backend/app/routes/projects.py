@@ -295,7 +295,18 @@ async def trigger_build(project_id: int, db: AsyncSession = Depends(get_db)):
     if project.status == "building":
         raise HTTPException(409, "Build already in progress")
 
-    asyncio.create_task(build_graph(project_id))
+    import logging
+    _logger = logging.getLogger(__name__)
+
+    def _build_done(task):
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc:
+            _logger.error("Build task for project %d failed: %s", project_id, exc, exc_info=exc)
+
+    task = asyncio.create_task(build_graph(project_id))
+    task.add_done_callback(_build_done)
     return {"status": "building", "message": "Build started"}
 
 

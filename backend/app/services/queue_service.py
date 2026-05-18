@@ -17,6 +17,8 @@ async def _get_channel() -> aio_pika.abc.AbstractChannel:
         cfg = get_config()["rabbitmq"]
         _connection = await aio_pika.connect_robust(cfg["url"])
         _channel = await _connection.channel()
+    elif _channel is None or _channel.is_closed:
+        _channel = await _connection.channel()
     return _channel
 
 
