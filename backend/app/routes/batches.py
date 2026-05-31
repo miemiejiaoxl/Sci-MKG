@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import shutil
 from pathlib import Path
 
@@ -26,7 +28,8 @@ def _batch_base_dir(batch_id: int) -> Path:
 async def create_batch(
     files: list[UploadFile] = File(None),
     name: str | None = Form(None),
-    priority: int = Form(2),
+    tag: str | None = Form(None),
+    priority: int = Form(2, ge=0, le=3),
     source_type: str = Form("upload"),
     source_path: str | None = Form(None),
     db: AsyncSession = Depends(get_db),
@@ -39,8 +42,8 @@ async def create_batch(
         if not source_path:
             raise HTTPException(400, "source_path is required for server_path type")
         server_dir = Path(source_path).resolve()
-        allowed_roots = [Path(cfg["storage"]["batches_dir"]).resolve().parent]
-        if not any(server_dir.is_relative_to(root) for root in allowed_roots):
+        allowed_root = Path(cfg["storage"]["data_dir"]).resolve()
+        if not server_dir.is_relative_to(allowed_root):
             raise HTTPException(403, "server_path must be within the configured data directory")
         if not server_dir.is_dir():
             raise HTTPException(400, f"Server path not found: {source_path}")
@@ -58,6 +61,7 @@ async def create_batch(
 
     batch = Batch(
         name=name or "batch-upload",
+        tag=tag,
         status="queued",
         priority=priority,
         source_type=source_type,
@@ -76,9 +80,8 @@ async def create_batch(
         for uf in valid_files:
             safe_name = Path(uf.filename).name
             local_path = original_dir / safe_name
-            with open(local_path, "wb") as fp:
-                content = await uf.read()
-                fp.write(content)
+            content = await uf.read()
+            await asyncio.to_thread(local_path.write_bytes, content)
 
     await db.commit()
     await db.refresh(batch)
@@ -122,6 +125,7 @@ async def list_batches(
             {
                 "id": b.id,
                 "name": b.name,
+                "tag": b.tag,
                 "status": b.status,
                 "priority": b.priority,
                 "source_type": b.source_type,
@@ -200,6 +204,7 @@ async def delete_batch(batch_id: int, db: AsyncSession = Depends(get_db)):
                 "Remove them from those projects first.",
             )
 
+    file_bucket = batch.file_bucket
     await db.delete(batch)
 
     if file_ids:
@@ -224,15 +229,80 @@ async def delete_batch(batch_id: int, db: AsyncSession = Depends(get_db)):
                     ]
                     if objects_to_delete:
                         try:
-                            minio_service.delete_objects(batch.file_bucket, objects_to_delete)
-                        except Exception:
-                            pass
+                            await asyncio.to_thread(minio_service.delete_objects, file_bucket, objects_to_delete)
+                        except Exception as e:
+                            logging.getLogger(__name__).warning(
+                                "Failed to delete MinIO objects for file %d: %s", fid, e
+                            )
                     await db.delete(lit)
 
     await db.commit()
 
     local_dir = _batch_base_dir(batch_id)
     if local_dir.exists():
-        shutil.rmtree(local_dir, ignore_errors=True)
+        await asyncio.to_thread(shutil.rmtree, local_dir, True)
 
     return {"ok": True}
+
+
+@router.post("/{batch_id}/retry")
+async def retry_batch(batch_id: int, db: AsyncSession = Depends(get_db)):
+    batch = await db.get(Batch, batch_id)
+    if not batch:
+        raise HTTPException(404, "Batch not found")
+    if batch.status not in ("failed", "completed_with_errors", "partial"):
+        raise HTTPException(400, "Can only retry failed or partially failed batches")
+
+    # Only clear failed BatchFile records — keep processed/skipped intact
+    from sqlalchemy import delete
+    await db.execute(
+        delete(BatchFile).where(
+            BatchFile.batch_id == batch_id,
+            BatchFile.status == "failed",
+        )
+    )
+
+    batch.status = "queued"
+    batch.failed_files = 0
+    batch.last_processed_chunk = 0
+    await db.commit()
+
+    await queue_service.publish(
+        body={"batch_id": batch.id, "resume": True},
+        priority=batch.priority,
+    )
+
+    return {"ok": True, "status": "queued"}
+
+
+@router.post("/{batch_id}/finalize")
+async def finalize_batch(batch_id: int, db: AsyncSession = Depends(get_db)):
+    batch = await db.get(Batch, batch_id)
+    if not batch:
+        raise HTTPException(404, "Batch not found")
+    if batch.status not in ("failed", "completed_with_errors", "partial", "processing"):
+        raise HTTPException(400, "Batch is already completed or queued")
+
+    from sqlalchemy import delete
+    result = await db.execute(
+        delete(BatchFile).where(
+            BatchFile.batch_id == batch_id,
+            BatchFile.status == "failed",
+        )
+    )
+    removed_count = result.rowcount
+
+    batch.status = "completed"
+    batch.total_files = batch.total_files - removed_count
+    batch.failed_files = 0
+    await db.commit()
+    await db.refresh(batch)
+
+    return {
+        "ok": True,
+        "status": "completed",
+        "removed_failed": removed_count,
+        "processed_files": batch.processed_files,
+        "skipped_files": batch.skipped_files,
+        "total_files": batch.total_files,
+    }

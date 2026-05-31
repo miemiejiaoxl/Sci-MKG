@@ -19,12 +19,16 @@ env/
 *.swp
 *.swo
 
-# Environment variables
+# Environment variables (secrets)
 .env
+backend/.env
+backend/.env.docker
 
-# Data directories (local processing output)
-data/batches/
-data/graphs/
+# Data directories (large, local-only)
+backend/data/
+data/
+multimodal_samples/
+_archive/
 
 # OS files
 .DS_Store
@@ -37,10 +41,32 @@ web/.vite/
 
 # Logs
 *.log
+*.stackdump
 
-# Reference/vendor projects (not part of this repo)
+# Reference/vendor projects
 project/
 
-# Test environment files with secrets
+# Test environment files
 test/model_test/.env
-backend/.env.docker
+
+# Alembic cache
+backend/alembic/versions/__pycache__/
+
+# Temporary/generated files
+*.output
+test_results.json
+test/model_test/test_kg_compare_results.json
+
+# Planning files (session-specific, contain infra details)
+task_plan.md
+findings.md
+progress.md
+
+# Internal docs (contain infra details)
+docs/project-plan.md
+docs/project-readiness-report.md
+docs/audit-report.md
+docs/audit-report-r3.md
+
+# Claude Code
+.claude/

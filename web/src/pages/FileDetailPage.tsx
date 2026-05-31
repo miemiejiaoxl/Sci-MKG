@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
+import rehypeSanitize from 'rehype-sanitize'
 import api from '../api/client'
 
 interface FileMeta {
@@ -53,7 +54,7 @@ export default function FileDetailPage() {
       {tab === 'preview' ? (
         <div className="bg-white p-6 rounded-lg border border-gray-200 prose max-w-none">
           {markdown ? (
-            <ReactMarkdown rehypePlugins={[rehypeRaw]}>{markdown}</ReactMarkdown>
+            <ReactMarkdown rehypePlugins={[rehypeRaw, rehypeSanitize]}>{markdown}</ReactMarkdown>
           ) : (
             <p className="text-gray-500">No preview available</p>
           )}

@@ -15,6 +15,7 @@ class Batch(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(255))
+    tag = Column(String(100), nullable=True)
     status = Column(String(20), nullable=False, default="queued")
     priority = Column(SmallInteger, nullable=False, default=2)
     source_type = Column(String(20), nullable=False, default="upload")
@@ -107,7 +108,7 @@ class GraphProject(Base):
     embedding_config = Column(JSONB)
     vision_config = Column(JSONB)
     entity_types = Column(JSONB)
-    language = Column(String(50), default="Chinese")
+    language = Column(String(50), default="English")
     node_count = Column(Integer, default=0)
     edge_count = Column(Integer, default=0)
     build_progress = Column(JSONB)

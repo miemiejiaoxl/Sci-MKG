@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import select, func
@@ -87,7 +89,7 @@ async def preview_file(file_id: int, db: AsyncSession = Depends(get_db)):
     if not lit.text_md_object_name:
         raise HTTPException(404, "Markdown preview not available")
 
-    url = minio_service.get_signed_url(lit.file_bucket, lit.text_md_object_name)
+    url = await asyncio.to_thread(minio_service.get_signed_url, lit.file_bucket, lit.text_md_object_name)
     return {"url": url}
 
 
@@ -99,5 +101,5 @@ async def download_file(file_id: int, db: AsyncSession = Depends(get_db)):
     if not lit.original_file_object_name:
         raise HTTPException(404, "Original file not available")
 
-    url = minio_service.get_signed_url(lit.file_bucket, lit.original_file_object_name)
+    url = await asyncio.to_thread(minio_service.get_signed_url, lit.file_bucket, lit.original_file_object_name)
     return {"url": url, "filename": lit.name}

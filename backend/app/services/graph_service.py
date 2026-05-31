@@ -49,6 +49,37 @@ async def get_graph_data(project_id: int, node_label: str, max_depth: int = 3, m
     return kg
 
 
+async def get_full_graph(project_id: int, max_nodes: int = 500):
+    """Return all nodes and edges from the graph (up to max_nodes)."""
+    lightrag = await _get_lightrag(project_id)
+    graph = lightrag.chunk_entity_relation_graph
+    if not hasattr(graph, '_graph') or graph._graph is None:
+        return {"nodes": [], "edges": []}
+
+    g = graph._graph
+    nodes = []
+    for node_id, data in list(g.nodes(data=True))[:max_nodes]:
+        nodes.append({
+            "id": node_id,
+            "label": node_id,
+            "entity_type": data.get("entity_type", ""),
+            "description": data.get("description", ""),
+        })
+
+    node_set = {n["id"] for n in nodes}
+    edges = []
+    for src, tgt, data in g.edges(data=True):
+        if src in node_set and tgt in node_set:
+            edges.append({
+                "source": src,
+                "target": tgt,
+                "weight": data.get("weight", 1.0),
+                "description": data.get("description", ""),
+            })
+
+    return {"nodes": nodes, "edges": edges}
+
+
 # --- Entity CRUD ---
 
 async def entity_exists(project_id: int, name: str) -> bool:
@@ -86,3 +117,49 @@ async def create_relation(project_id: int, source_entity: str, target_entity: st
 async def edit_relation(project_id: int, source_id: str, target_id: str, updated_data: dict) -> dict:
     lightrag = await _get_lightrag(project_id)
     return await lightrag.edit_relation(source_id, target_id, updated_data)
+
+
+# --- Delete operations ---
+
+async def delete_by_entity(project_id: int, entity_name: str):
+    lightrag = await _get_lightrag(project_id)
+    await lightrag.adelete_by_entity(entity_name)
+    return {"deleted": entity_name}
+
+
+async def delete_by_relation(project_id: int, source_entity: str, target_entity: str):
+    lightrag = await _get_lightrag(project_id)
+    await lightrag.adelete_by_relation(source_entity, target_entity)
+    return {"deleted": f"{source_entity} -> {target_entity}"}
+
+
+async def delete_by_doc_id(project_id: int, doc_id: str):
+    lightrag = await _get_lightrag(project_id)
+    await lightrag.adelete_by_doc_id(doc_id)
+    return {"deleted_doc": doc_id}
+
+
+# --- Info & Export ---
+
+async def get_entity_info(project_id: int, entity_name: str) -> dict | None:
+    lightrag = await _get_lightrag(project_id)
+    return await lightrag.get_entity_info(entity_name)
+
+
+async def get_relation_info(project_id: int, source_entity: str, target_entity: str) -> dict | None:
+    lightrag = await _get_lightrag(project_id)
+    return await lightrag.get_relation_info(source_entity, target_entity)
+
+
+async def export_data(project_id: int) -> dict:
+    lightrag = await _get_lightrag(project_id)
+    return await lightrag.aexport_data()
+
+
+async def get_docs_status(project_id: int) -> dict:
+    lightrag = await _get_lightrag(project_id)
+    statuses = {}
+    for status_type in ["processed", "pending", "failed"]:
+        docs = await lightrag.get_docs_by_status(status_type)
+        statuses[status_type] = docs if docs else []
+    return statuses

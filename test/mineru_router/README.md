@@ -1,9 +1,10 @@
 # MinerU Router API 使用教程
 
-**服务地址**: `http://192.168.199.73:9501`  
-**API文档**: `http://192.168.199.73:9501/docs`  
+**服务地址**: `${MINERU_ROUTER_URL}` (默认见 .env)  
+**API文档**: `${MINERU_ROUTER_URL}/docs`  
 **版本**: 3.1.11  
-**后端引擎**: hybrid-auto-engine
+**后端引擎**: hybrid-auto-engine  
+**GPU 数量**: 8
 
 ---
 
@@ -20,7 +21,7 @@ MinerU Router 是一个基于 FastAPI 的文档解析路由服务，支持将 PD
 检查服务状态和负载情况。
 
 ```bash
-curl http://192.168.199.73:9501/health
+curl http://<MINERU_HOST>:9501/health
 ```
 
 返回示例：
@@ -50,13 +51,13 @@ curl http://192.168.199.73:9501/health
 
 基础用法（仅 Markdown）：
 ```bash
-curl -X POST http://192.168.199.73:9501/tasks \
+curl -X POST http://<MINERU_HOST>:9501/tasks \
   -F "files=@document.pdf"
 ```
 
 完整用法（Markdown + 图片 + content_list）：
 ```bash
-curl -X POST http://192.168.199.73:9501/tasks \
+curl -X POST http://<MINERU_HOST>:9501/tasks \
   -F "files=@document.pdf" \
   -F "return_md=true" \
   -F "return_images=true" \
@@ -65,7 +66,7 @@ curl -X POST http://192.168.199.73:9501/tasks \
 
 批量上传：
 ```bash
-curl -X POST http://192.168.199.73:9501/tasks \
+curl -X POST http://<MINERU_HOST>:9501/tasks \
   -F "files=@doc1.pdf" \
   -F "files=@doc2.pdf" \
   -F "return_images=true" \
@@ -80,8 +81,8 @@ curl -X POST http://192.168.199.73:9501/tasks \
   "backend": "hybrid-auto-engine",
   "file_names": ["document"],
   "created_at": "2026-05-14T06:16:09.951558+00:00",
-  "status_url": "http://192.168.199.73:9501/tasks/6b623826-...",
-  "result_url": "http://192.168.199.73:9501/tasks/6b623826-.../result",
+  "status_url": "http://<MINERU_HOST>:9501/tasks/6b623826-...",
+  "result_url": "http://<MINERU_HOST>:9501/tasks/6b623826-.../result",
   "queued_ahead": 0,
   "message": "Task submitted successfully"
 }
@@ -92,7 +93,7 @@ curl -X POST http://192.168.199.73:9501/tasks \
 ### 3. 查询任务状态 — `GET /tasks/{task_id}`
 
 ```bash
-curl http://192.168.199.73:9501/tasks/{task_id}
+curl http://<MINERU_HOST>:9501/tasks/{task_id}
 ```
 
 返回示例：
@@ -115,7 +116,7 @@ curl http://192.168.199.73:9501/tasks/{task_id}
 ### 4. 获取任务结果 — `GET /tasks/{task_id}/result`
 
 ```bash
-curl http://192.168.199.73:9501/tasks/{task_id}/result
+curl http://<MINERU_HOST>:9501/tasks/{task_id}/result
 ```
 
 返回示例：
@@ -144,14 +145,14 @@ curl http://192.168.199.73:9501/tasks/{task_id}/result
 #### 基础用法（仅返回 Markdown）
 
 ```bash
-curl -X POST http://192.168.199.73:9501/file_parse \
+curl -X POST http://<MINERU_HOST>:9501/file_parse \
   -F "files=@document.pdf"
 ```
 
 #### 完整用法（返回 Markdown + 图片 + content_list）
 
 ```bash
-curl -X POST http://192.168.199.73:9501/file_parse \
+curl -X POST http://<MINERU_HOST>:9501/file_parse \
   -F "files=@document.pdf" \
   -F "return_images=true" \
   -F "return_content_list=true"
@@ -288,21 +289,12 @@ for filename, b64data in result["images"].items():
 | 指标 | 值 |
 |------|-----|
 | 服务状态 | healthy |
-| 最大并发请求 | 6 |
+| 最大并发请求 | 24 (8 GPU × 3 并发/GPU) |
 | 处理窗口大小 | 64 |
-| 当前排队任务 | 0 |
-| 当前处理中任务 | 0 |
-| 已完成任务 | 0 |
-| 失败任务 | 0 |
 
 ### GPU 后端节点
 
-| 节点 | 地址 | GPU | 状态 | 最大并发 | 排队 | 处理中 |
-|------|------|-----|------|----------|------|--------|
-| local-gpu-0 | http://127.0.0.1:40909 | GPU 0 | healthy | 3 | 0 | 0 |
-| local-gpu-1 | http://127.0.0.1:37233 | GPU 1 | healthy | 3 | 0 | 0 |
-
-**总结**: 服务当前空闲，2 个 GPU 后端均健康，每个 GPU 支持 3 个并发请求，总并发能力为 6。
+8 个 GPU 节点 (local-gpu-0 ~ local-gpu-7)，每个 GPU 支持 3 个并发请求，总并发能力为 24。
 
 ---
 
@@ -315,3 +307,43 @@ for filename, b64data in result["images"].items():
 5. 批量上传时，所有文件共享同一个 task_id
 6. `return_images` 和 `return_content_list` 两个接口都支持，不加则只返回 md_content
 7. 任务默认保留 24 小时后自动清理
+
+---
+
+## 并发压力测试
+
+使用 `test_concurrent.py` 测试异步接口在多并发下的排队、处理和吞吐表现。
+
+### 运行方式
+
+```bash
+# 默认跑 8、16、32 三轮并发测试
+python test_concurrent.py document.pdf
+
+# 指定并发梯度
+python test_concurrent.py document.pdf --concurrency 8,16,32
+
+# 只测单个并发数
+python test_concurrent.py document.pdf -c 8
+
+# 指定服务地址
+python test_concurrent.py document.pdf --url http://your-gpu-server:9502
+```
+
+### 输出指标
+
+每轮测试输出：
+- **排队等待**: 从提交到开始处理的时间（平均/最短/最长）
+- **处理耗时**: 从开始处理到完成的时间
+- **端到端**: 从提交到拿到结果的总时间
+- **吞吐量**: 每秒完成的任务数
+
+最后输出所有轮次的对比汇总表。
+
+### 8 GPU 并发预期
+
+| 并发数 | 预期行为 |
+|--------|----------|
+| 8 | 刚好打满所有 GPU，排队等待应接近 0 |
+| 16 | 2 倍过载，约一半任务需排队等待第一批完成 |
+| 32 | 4 倍过载，大部分任务排队，观察队列调度效率 |

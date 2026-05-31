@@ -46,7 +46,23 @@ def load_config() -> dict:
     if os.getenv("MINIO_SECRET_KEY"):
         config.setdefault("minio", {})["secret_key"] = os.getenv("MINIO_SECRET_KEY")
 
+    _validate_config(config)
     return config
+
+
+def _validate_config(config: dict):
+    required = {
+        "postgresql.url": config.get("postgresql", {}).get("url"),
+        "minio.endpoint": config.get("minio", {}).get("endpoint"),
+        "minio.access_key": config.get("minio", {}).get("access_key"),
+        "minio.secret_key": config.get("minio", {}).get("secret_key"),
+        "rabbitmq.url": config.get("rabbitmq", {}).get("url"),
+    }
+    missing = [k for k, v in required.items() if not v or "${" in str(v)]
+    if missing:
+        raise RuntimeError(
+            f"Missing required config (check .env): {', '.join(missing)}"
+        )
 
 
 _config = load_config()

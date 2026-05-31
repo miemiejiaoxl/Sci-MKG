@@ -1,6 +1,6 @@
 """
 MinerU Router API 测试脚本
-服务地址: http://192.168.199.73:9501
+服务地址: 通过环境变量 MINERU_ROUTER_URL 配置
 """
 
 import requests
@@ -12,7 +12,7 @@ from pathlib import Path
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-BASE_URL = "http://192.168.199.73:9501"
+BASE_URL = os.environ.get("MINERU_ROUTER_URL", "http://localhost:9501")
 
 
 def health_check():

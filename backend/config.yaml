@@ -1,69 +1,103 @@
 # ===== 基础设施 =====
 
 postgresql:
-  url: "postgresql+asyncpg://postgres:root@localhost:5433/sci_mkg"
+  url: "${POSTGRESQL_URL}"
   pool_size: 10
   max_overflow: 20
   pool_recycle: 300
 
 minio:
-  endpoint: "hydroenvmech.cn:5122"
-  access_key: "admin"
-  secret_key: "adminpw123"
+  endpoint: "${MINIO_ENDPOINT}"
+  access_key: "${MINIO_ACCESS_KEY}"
+  secret_key: "${MINIO_SECRET_KEY}"
   secure: false
   default_bucket: "sci-mkg"
   images_bucket: "sci-mkg-images"
   sign_expiry_days: 7
 
 rabbitmq:
-  url: "amqp://user:root@localhost:5672/"
+  url: "${RABBITMQ_URL}"
   queue_name: "sci_mkg_tasks"
   max_priority: 3
 
 # ===== MinerU Router v3.1 =====
 
 mineru:
-  router_url: "http://192.168.199.73:9501"
+  router_url: "${MINERU_ROUTER_URL}"
   timeout: 600
   poll_interval: 3
 
-# ===== AI 模型（三模型独立配置）=====
+# ===== AI 模型（三模型独立配置，DashScope OpenAI兼容接口）=====
 
 llm:
-  provider: "openai"
-  model: "qwen3.6-plus"
+  provider: "local"
+  model: "Qwen3.5-27B-FP8"
   base_url: "${LLM_BASE_URL}"
   api_key: "${LLM_API_KEY}"
   temperature: 0
   max_tokens: 32768
 
 embedding:
-  provider: "openai"
-  model: "text-embedding-v3"
+  provider: "local"
+  model: "qwen3-embedding-8b-local"
   base_url: "${EMBEDDING_BASE_URL}"
   api_key: "${EMBEDDING_API_KEY}"
-  dimensions: 1024
+  dimensions: 1536
 
 vision:
-  provider: "openai"
-  model: "qwen3.6-plus"
+  provider: "local"
+  model: "Qwen3-VL-8B-Instruct"
   base_url: "${VISION_BASE_URL}"
   api_key: "${VISION_API_KEY}"
+
+# ===== 图谱构建并发 =====
+
+build:
+  concurrency: "${BUILD_CONCURRENCY}"
+  llm_max_concurrent: "${LLM_MAX_CONCURRENT}"
+  embedding_max_concurrent: "${EMBEDDING_MAX_CONCURRENT}"
+  embedding_batch_size: "${EMBEDDING_BATCH_SIZE}"
 
 # ===== LightRAG 默认参数 =====
 
 lightrag:
   entity_types:
-    - person
-    - organization
-    - location
-    - event
-    - concept
-    - method
-    - material
-    - equation
-    - dataset
-  language: "Chinese"
+    - ScientificProblem
+    - Method
+    - Mechanism
+    - Phenomenon
+    - System
+    - Condition
+    - Assumption
+    - Limitation
+    - Result
+    - Metric
+    - Benchmark
+    - Dataset
+    - Equation
+    - Figure
+    - Table
+    - Instrument
+    - Paper
+    - Person
+    - Organization
+    - Other
+  relation_types:
+    - studies
+    - models
+    - measures
+    - uses_assumption
+    - has_limitation
+    - addresses
+    - validates_against
+    - compares_with
+    - observes
+    - explains
+    - parameterizes
+    - cites
+    - supports
+    - related_to
+  language: "English"
   max_graph_nodes: 1000
   chunk_token_size: 1200
   chunk_overlap_token_size: 100

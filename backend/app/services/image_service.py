@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import uuid
@@ -44,7 +45,7 @@ async def process_file_output(
             if not img_path.is_file():
                 continue
             object_name = f"{uuid.uuid4()}{img_path.suffix}"
-            minio_service.upload_file_to_public(object_name, img_path)
+            await asyncio.to_thread(minio_service.upload_file_to_public, object_name, img_path)
             public_url = minio_service.get_public_url(object_name)
 
             md_content = md_content.replace(f"images/{img_path.name}", public_url)
@@ -62,7 +63,7 @@ async def process_file_output(
     processed_md_file.write_text(md_content, encoding="utf-8")
 
     md_object_name = f"{uuid.uuid4()}.md"
-    minio_service.upload_text(file_bucket, md_object_name, md_content)
+    await asyncio.to_thread(minio_service.upload_text, file_bucket, md_object_name, md_content)
 
     # 3. content_list post-processing -> content_list/ + MinIO
     content_list = []
@@ -97,7 +98,7 @@ async def process_file_output(
     processed_cl_file.write_text(cl_text, encoding="utf-8")
 
     cl_object_name = f"{uuid.uuid4()}.json"
-    minio_service.upload_text(file_bucket, cl_object_name, json.dumps(content_list, ensure_ascii=False))
+    await asyncio.to_thread(minio_service.upload_text, file_bucket, cl_object_name, json.dumps(content_list, ensure_ascii=False))
 
     return {
         "text_md_object_name": md_object_name,

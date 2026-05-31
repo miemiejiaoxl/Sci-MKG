@@ -11,17 +11,26 @@ RAG-Anything 国产模型替代测试脚本
 
 import asyncio
 import json
+import os
 import time
 import sys
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).parent / ".env")
 
 sys.path.append(str(Path(__file__).parent / "RAG-Anything"))
 
 import aiohttp
 
-API_KEY = "sk-dd8590d4d09745d1ad3a81fac1562cf1"
+API_KEY = os.environ.get("DASHSCOPE_API_KEY", "")
 BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 RERANK_URL = "https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank"
+
+if not API_KEY:
+    print("ERROR: DASHSCOPE_API_KEY not set. Create test/model_test/.env with DASHSCOPE_API_KEY=sk-xxx")
+    sys.exit(1)
 
 HEADERS = {
     "Authorization": f"Bearer {API_KEY}",
