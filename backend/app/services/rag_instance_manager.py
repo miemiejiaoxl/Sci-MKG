@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import re
 from collections import OrderedDict
 from functools import partial
 
@@ -21,6 +22,14 @@ RETRY_MAX_DELAY = 120.0
 LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "480"))
 API_TIMEOUT = LLM_TIMEOUT
 SKIP_EMBEDDING = os.getenv("SKIP_EMBEDDING", "").lower() in ("1", "true", "yes")
+
+_ILLEGAL_XML_CHARS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
+
+
+def _clean_llm_output(text):
+    if isinstance(text, str):
+        return _ILLEGAL_XML_CHARS.sub('', text)
+    return text
 
 
 async def _call_with_retry(func, *args, **kwargs):
@@ -60,7 +69,7 @@ def make_llm_func(cfg: dict):
         kwargs.setdefault("extra_body", {
             "chat_template_kwargs": {"enable_thinking": False},
         })
-        return await _call_with_retry(
+        result = await _call_with_retry(
             openai_complete_if_cache,
             model=model,
             prompt=prompt,
@@ -68,6 +77,7 @@ def make_llm_func(cfg: dict):
             api_key=api_key,
             **kwargs,
         )
+        return _clean_llm_output(result)
 
     return _llm_func
 
@@ -85,7 +95,7 @@ def make_vision_func(cfg: dict):
                 {"type": "text", "text": prompt},
                 {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_data}"}},
             ]
-            return await _call_with_retry(
+            result = await _call_with_retry(
                 openai_complete_if_cache,
                 model=model,
                 prompt=multimodal_prompt,
@@ -93,7 +103,8 @@ def make_vision_func(cfg: dict):
                 api_key=api_key,
                 **kwargs,
             )
-        return await _call_with_retry(
+            return _clean_llm_output(result)
+        result = await _call_with_retry(
             openai_complete_if_cache,
             model=model,
             prompt=prompt,
@@ -101,6 +112,7 @@ def make_vision_func(cfg: dict):
             api_key=api_key,
             **kwargs,
         )
+        return _clean_llm_output(result)
 
     return _vision_func
 
